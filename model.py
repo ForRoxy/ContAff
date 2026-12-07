@@ -38,8 +38,8 @@ N=2048 and M=256. The per-point heatmap is output["scores"].
 
 SharedResponseAdapter is a separate Setting-2 probe; it takes both frozen
 heatmaps, their pre-head features already mapped to 512 dimensions, and XYZ.
-Neither visual extractor, its training data, nor pretrained parameters are
-distributed here. Importing this file performs no downloads or model loading.
+See grounder.RecursiveContactGrounder for the upstream RGB contact evidence
+and grounder.binding_inputs for alignment to the DINOv2 patch lattice.
 """
 from __future__ import annotations
 
