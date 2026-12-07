@@ -25,6 +25,10 @@ The 3D model and response adapter use PyTorch. For RGB inference, the reference 
 python -m pip install torch numpy pillow "transformers==5.7.0" "peft==0.19.1"
 ```
 
+## Training
+
+[Train ContAff-Bind for Setting 1](training/README.md): prepare frozen per-frame features, fit the single-interaction model, and select the final checkpoint on validation.
+
 ## Single-image inference
 
 With a configured Grounder, a DINOv2 ViT-L/14-reg encoder and a trained `ContAffBind` on the same device:
