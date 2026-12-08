@@ -1,0 +1,33 @@
+{
+  "schema_version": "contaff_shared_response_config_v1",
+  "split": "seen",
+  "public_feature_dim": 512,
+  "adapter_parameter_count": 1016450,
+  "steps": 1200,
+  "checkpoint_steps": [
+    300,
+    600,
+    900,
+    1200
+  ],
+  "batch_size": 32,
+  "train_points_per_pair": 256,
+  "validation_batch_size": 8,
+  "seed": 20260719,
+  "weight_decay": 0.0005,
+  "gradient_clip": 5.0,
+  "optimization": {
+    "learning_rate": 0.00005,
+    "endpoint_weight": 1.0,
+    "endpoint_bce_weight": 0.01,
+    "delta_weight": 6.0,
+    "target_energy_mode": "linear",
+    "target_energy_weight": 64.0,
+    "target_energy_floor": 1.0,
+    "target_energy_cap": 1.0,
+    "delta_regression": "smooth_l1",
+    "identity_weight": 0.25,
+    "gain_regularization_weight": 0.05,
+    "residual_regularization_weight": 0.05
+  }
+}
