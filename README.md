@@ -19,17 +19,59 @@ A hand can hold the same bottle by its body or by its pump. ContAff studies whet
 
 ## Setup
 
-The 3D model and response adapter use PyTorch. For RGB inference, the reference Grounder uses Transformers 5.7.0 and PEFT 0.19.1:
+From the repository root, create a Python 3.12 environment. The CPU workflow was checked with CPython 3.12.14 on Apple silicon. [requirements.txt](requirements.txt) pins the public code's runtime dependencies.
 
 ```bash
-python -m pip install torch numpy pillow "transformers==5.7.0" "peft==0.19.1"
+python3.12 -m venv .venv
+source .venv/bin/activate
 ```
+
+### CPU setup
+
+On macOS (Apple silicon), install directly:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+On Linux x86-64, install the CPU wheels first:
+
+```bash
+python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
+```
+
+### CUDA setup for training
+
+On a Linux x86-64 NVIDIA host with a CUDA 12.6-compatible driver, use a fresh environment and install the [PyTorch CUDA 12.6 wheels](https://pytorch.org/get-started/previous-versions/#v280) before the remaining packages:
+
+```bash
+python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu126
+python -m pip install -r requirements.txt
+python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.cuda.get_device_name(), torch.version.cuda, torch.ones(1, device="cuda").item())'
+```
+
+The Grounder curriculum uses bfloat16. On its training GPUs, check `torch.cuda.is_bf16_supported()` before launching it.
+
+### Check the installation
+
+```bash
+python scripts/check_install.py
+```
+
+This command checks dependencies and Qwen/PEFT imports, runs the Grounder curriculum tests, then exercises Setting 1 and Setting 2 on CPU for both Seen and Unseen. The tests generate their own inputs and temporary checkpoints; no dataset or pretrained weights are needed. A successful run ends with `PASS: Grounder and both Setting 1/2 regimes.`
 
 ## Training
 
-1. [Train the recursive contact Grounder](grounder/training/README.md). Run **L1** (full image, 4 × 4) → **L2** (L1 crops, 2 × 2) → **L3** (positive L2 crops, 4 × 4) → **L3 refine** (same crops, lower learning rates). Each stage resumes the previous stage's selected adapter and projector. Refinement updates the third level; inference still uses three levels.
-2. [Train ContAff-Bind for Setting 1](training/README.md), then [evaluate the selected checkpoint](training/README.md#evaluate-a-checkpoint) on Seen or Unseen frames for aIoU, AP, AUC and SIM.
-3. [Train and evaluate the Setting 2 response adapter](setting2/README.md): export aligned frozen endpoint features, train the adapter with the Seen or Unseen configuration, select by validation maximin, and evaluate CIoU, Direction, Magnitude and Stability.
+Use the output of each stage as the input to the next. From Setting 1 onward, keep Seen and Unseen checkpoints and manifests separate.
+
+| Stage and instructions | Input | Output for the next stage |
+| --- | --- | --- |
+| [Train and select the Grounder](grounder/training/README.md#run-from-the-repository-root) | Qwen3.5-2B, RGB frames/crops, contact masks and auxiliary manifests | `runs/grounder/stage1/selected_grounder/` → `GrounderConfig.stage1_root`. L1 → L2 → L3 → L3 refine yields three inference adapters. |
+| [Cache visual features per frame](training/README.md#prepare-frame-manifests) | Selected Grounder, frozen DINOv2, frame RGB, object name and active hand | One visual `.npz` per frame → the frame manifest's `visual` field. |
+| [Train ContAff-Bind](training/README.md#fit-and-select) | Frame manifests with visual features, canonical XYZ and continuous 3D targets | `runs/<regime>-full/final.pt` → [Setting 1 evaluation](training/README.md#evaluate-a-checkpoint) or Setting 2 export. |
+| [Export Setting 2 caches](setting2/README.md#1-export-and-align-the-endpoint-caches) | Matching `final.pt`, frame manifests and unordered A/B pair manifests | `cache-train/` and `cache-val/`: endpoint heatmaps, 512-D features, XYZ, targets and pair indices. |
+| [Train and select the response adapter](setting2/README.md#2-train-and-select-on-validation) | Training and validation caches, paired schedule and regime config | `adapter/selection.json` → `selected.checkpoint_ref` points to the adapter weights for [Setting 2 evaluation](setting2/README.md#3-evaluate-the-selected-checkpoint). |
 
 ## Single-image inference
 
