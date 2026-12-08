@@ -1,0 +1,16 @@
+{
+  "extends": "l1.json",
+  "args": {
+    "subset_root": "${CONTAFF_STAGE1_DATA_ROOT}/datasets/l3",
+    "output_dir": "${CONTAFF_OUTPUT_ROOT}/stage1/l3",
+    "resume_adapter": "${CONTAFF_OUTPUT_ROOT}/stage1/l2/adapter_best",
+    "epochs": 3,
+    "batch_size": 6,
+    "num_workers": 1,
+    "descriptor_patch_size": 128,
+    "lr": 0.00002,
+    "qwen_lora_lr": 8e-7,
+    "qwen_vision_projector_lr": 0.000008,
+    "aff_routing_weight": 0.03
+  }
+}

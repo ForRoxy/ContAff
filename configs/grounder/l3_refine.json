@@ -1,0 +1,10 @@
+{
+  "extends": "l3.json",
+  "args": {
+    "output_dir": "${CONTAFF_OUTPUT_ROOT}/stage1/l3_refine",
+    "resume_adapter": "${CONTAFF_OUTPUT_ROOT}/stage1/l3/adapter_best",
+    "lr": 0.000005,
+    "qwen_lora_lr": 2e-7,
+    "qwen_vision_projector_lr": 0.000002
+  }
+}
