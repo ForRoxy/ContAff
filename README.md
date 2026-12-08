@@ -28,7 +28,7 @@ python -m pip install torch numpy pillow "transformers==5.7.0" "peft==0.19.1"
 ## Training
 
 1. [Train the recursive contact Grounder](grounder/training/README.md). Run **L1** (full image, 4 × 4) → **L2** (L1 crops, 2 × 2) → **L3** (positive L2 crops, 4 × 4) → **L3 refine** (same crops, lower learning rates). Each stage resumes the previous stage's selected adapter and projector. Refinement updates the third level; inference still uses three levels.
-2. [Train ContAff-Bind for Setting 1](training/README.md): prepare frozen per-frame features, fit the single-interaction model, and select the final checkpoint on validation.
+2. [Train ContAff-Bind for Setting 1](training/README.md), then [evaluate the selected checkpoint](training/README.md#evaluate-a-checkpoint) on Seen or Unseen frames for aIoU, AP, AUC and SIM.
 3. [Train and evaluate the Setting 2 response adapter](setting2/README.md): export aligned frozen endpoint features, train the adapter with the Seen or Unseen configuration, select by validation maximin, and evaluate CIoU, Direction, Magnitude and Stability.
 
 ## Single-image inference

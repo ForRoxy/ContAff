@@ -6,7 +6,8 @@ The optimizer updates the single-interaction predictor, including the Router
 and the two surface-binding blocks.
 
 For a CPU check with synthetic frames, run `OMP_NUM_THREADS=2 python -m training.smoke_test`.
-This executes two training epochs, validates the selection and reloads the exported weights.
+This trains for two epochs, evaluates the exported checkpoint in a separate process,
+and checks that all four scores match validation at the selected epoch.
 
 ## Prepare frame manifests
 
@@ -84,3 +85,26 @@ model = ContAffBind()
 model.load_state_dict(torch.load("runs/seen-full/final.pt", map_location="cpu", weights_only=True))
 model.eval()
 ```
+
+## Evaluate a checkpoint
+
+From the repository root, pass the selected weights and the matching frame manifest:
+
+```bash
+python -m training.evaluate_setting1 --split seen --checkpoint runs/seen-full/final.pt \
+  --manifest manifests/seen/test.json --output runs/seen-full/test-metrics.json
+
+python -m training.evaluate_setting1 --split unseen --checkpoint runs/unseen-full/final.pt \
+  --manifest manifests/unseen/test.json --output runs/unseen-full/test-metrics.json
+```
+
+The evaluator processes the manifest in order, without augmentation or checkpoint selection.
+It prints the four scores and writes them under `metrics` in a new JSON file, along with
+the frame count, checkpoint and manifest hashes, seed and prediction thresholds.
+The same metric implementation serves training validation and standalone evaluation:
+aIoU averages over 11 fixed prediction thresholds, AP and ROC-AUC use the target
+cutoff of 0.1, and SIM uses the continuous target heatmap.
+
+To check an existing training run, pass its validation manifest in place of the test
+manifest and use its validation seed, batch size and device. The defaults are
+`--seed 20260608 --batch-size 8`; use `--device cpu` for CPU evaluation.
