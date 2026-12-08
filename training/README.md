@@ -11,6 +11,37 @@ and checks that all four scores match validation at the selected epoch.
 
 ## Prepare frame manifests
 
+### Batch-export RGB features
+
+Prepare one JSON list per partition. Each record identifies the RGB frame, its interaction query, and the geometry and target paths to carry forward:
+
+```json
+[{"sample_id":"frame-a","group_id":"object-3","rgb":"images/frame-a.png","object_name":"cup","active_hand":"left","xyz":"geometry/object-3.npy","target":"targets/frame-a.npy"}]
+```
+
+Paths are relative to the input manifest. Use a local Qwen3.5-2B snapshot, the [selected Grounder bundle](../grounder/training/README.md#select-and-use-the-cascade), a trusted checkout of [DINOv2](https://github.com/facebookresearch/dinov2), and the ViT-L/14 **with registers** backbone state dict. From the repository root:
+
+```bash
+regime=seen
+for part in train val; do
+  python -m training.export_visual \
+    --manifest "manifests/$regime/$part-rgb.json" --output "runs/visual/$regime/$part" \
+    --grounder runs/grounder/stage1/selected_grounder --qwen checkpoints/Qwen3.5-2B \
+    --dino-repo external/dinov2 --dino-weights checkpoints/dinov2_vitl14_reg4_pretrain.pth \
+    --device cuda:0
+done
+
+python -m training.setting1 --split "$regime" \
+  --train "runs/visual/$regime/train/frames.json" --val "runs/visual/$regime/val/frames.json" \
+  --device cuda:0 --output "runs/$regime-full"
+```
+
+Use `regime=unseen` for the Unseen manifests. The exporter loads the encoders once when inference is needed. It preserves frame IDs, groups and row order, and rewrites geometry and target **paths** relative to the new manifest without reading those files. The source manifest stays unchanged.
+
+To resume, rerun the same export command. Cache keys bind the RGB bytes and query to the model assets and implementation. Before reuse, each archive is checked for its SHA-256, five fields, shapes, dtypes and finite values. A changed frame or query is re-exported. `frames.json` is replaced only after the whole partition succeeds. Use a separate output directory per partition and run one exporter per directory.
+
+### Frame format and single-frame API
+
 Use the official training/validation split for the chosen regime. Each manifest
 is a JSON array, with one record per frame:
 

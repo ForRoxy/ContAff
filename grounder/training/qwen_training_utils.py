@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Minimal Qwen/LoRA utilities used by the patch-query Grounder trainer."""
+"""Qwen and LoRA utilities for patch-query Grounder training."""
 
 from __future__ import annotations
 

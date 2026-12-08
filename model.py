@@ -992,7 +992,7 @@ class PointNet2ConditionFusion(nn.Module):
         if cfg != PointNet2ConditionFusionConfig():
             raise ValueError("Expected the default PointNet2ConditionFusionConfig.")
         if not cfg.use_aff_patch_router:
-            raise ValueError("the submitted model requires the Aff-token Router")
+            raise ValueError("ContAff-Bind requires the Aff-token Router")
         self.cfg = cfg
         self.encoder = PointNet2MSGEncoder(anchor_points=cfg.anchor_points)
 
@@ -1233,7 +1233,7 @@ class PointNet2ConditionFusion(nn.Module):
         image_patch_valid_mask: torch.Tensor | None = None,
     ) -> dict[str, Any]:
         if point_features is not None:
-            raise ValueError("the submitted model uses xyz-only point input")
+            raise ValueError("ContAff-Bind expects XYZ coordinates without additional point features")
         if xyz.ndim != 3 or xyz.shape[-1] != 3:
             raise ValueError("xyz must have shape [B,N,3]")
         if aff_token is None or image_patch_tokens is None:

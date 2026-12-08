@@ -67,7 +67,7 @@ def _load_float_map(path: str | Path) -> np.ndarray:
 
 
 class PatchQueryDataset(Dataset):
-    """Single-image patch supervision used by the submitted Grounder."""
+    """Single-image patch supervision for the Grounder."""
 
     def __init__(
         self,
