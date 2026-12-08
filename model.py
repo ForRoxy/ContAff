@@ -990,7 +990,7 @@ class PointNet2ConditionFusion(nn.Module):
         super().__init__()
         cfg = cfg or PointNet2ConditionFusionConfig()
         if cfg != PointNet2ConditionFusionConfig():
-            raise ValueError("This release contains only the paper configuration.")
+            raise ValueError("Expected the default PointNet2ConditionFusionConfig.")
         if not cfg.use_aff_patch_router:
             raise ValueError("the submitted model requires the Aff-token Router")
         self.cfg = cfg
