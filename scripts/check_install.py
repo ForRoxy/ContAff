@@ -16,6 +16,7 @@ CHECKS = (
         "from transformers import AutoModelForImageTextToText, AutoProcessor, Qwen3_5ForConditionalGeneration")),
     ("Grounder curriculum", ("-m", "grounder.training.smoke_test")),
     ("RGB feature export and Setting 1 handoff", ("-m", "training.test_export_visual")),
+    ("Single-image and paired predictions", ("-m", "inference.smoke_test")),
     ("Setting 1 / Seen", ("-m", "training.smoke_test", "--split", "seen")),
     ("Setting 1 / Unseen", ("-m", "training.smoke_test", "--split", "unseen")),
     ("Setting 2 / Seen", ("-m", "setting2.smoke_test", "--regime", "seen")),

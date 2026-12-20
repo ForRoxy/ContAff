@@ -73,7 +73,55 @@ Use the output of each stage as the input to the next. From Setting 1 onward, ke
 | [Export Setting 2 caches](setting2/README.md#1-export-and-align-the-endpoint-caches) | Matching `final.pt`, frame manifests and unordered A/B pair manifests | `cache-train/` and `cache-val/`: endpoint heatmaps, 512-D features, XYZ, targets and pair indices. |
 | [Train and select the response adapter](setting2/README.md#2-train-and-select-on-validation) | Training and validation caches, paired schedule and regime config | `adapter/selection.json` → `selected.checkpoint_ref` points to the adapter weights for [Setting 2 evaluation](setting2/README.md#3-evaluate-the-selected-checkpoint). |
 
-## Single-image inference
+## Inference on your own images
+
+Use a canonical XYZ array of shape `[2048, 3]` in NumPy format. Both commands preserve point order and export the original coordinates in the colored PLY files. No ground-truth heatmap, mask or dataset manifest is required.
+
+Run from the repository root with the [selected Grounder](grounder/training/README.md#select-and-use-the-cascade), a local Qwen snapshot and DINOv2 ViT-L/14 with registers. The RGB commands use the following paths by default; override them with the flags shown.
+
+| Flag | Default path |
+| --- | --- |
+| `--grounder` | `checkpoints/stage1_grounder/` |
+| `--qwen` | `checkpoints/Qwen3.5-2B/` |
+| `--dino-repo` | `external/dinov2/` (trusted local source checkout) |
+| `--dino-weights` | `checkpoints/dinov2_vitl14_reg4_pretrain.pth` |
+
+### Single-image prediction
+
+```bash
+python -m inference.predict \
+  --image interaction.jpg --points object.npy \
+  --object-name bottle --active-hand right \
+  --checkpoint checkpoints/seen/final.pt --output results/single
+```
+
+The [single-image command](inference/predict.py) writes `contact.npy` (one float32 score in [0, 1] per point), `contact.ply` (XYZ, RGB and score), and `preview.png` (XY, XZ and YZ projections).
+
+### Paired prediction
+
+Use two interactions with the **same object** and one shared point cloud. Use the same Setting 1 checkpoint that produced the adapter's training features.
+
+```bash
+python -m inference.predict_pair \
+  --image-a grasp_a.jpg --image-b grasp_b.jpg --points object.npy \
+  --object-name bottle --active-hand right \
+  --checkpoint checkpoints/seen/final.pt \
+  --selection runs/setting2-seen/adapter/selection.json \
+  --output results/pair
+```
+
+The [paired command](inference/predict_pair.py) loads the weights referenced by [the validation decision](setting2/README.md#2-train-and-select-on-validation). To load a checkpoint directly, replace `--selection ...` with `--adapter-checkpoint path/to/step_XXXX.pt`. Use `--active-hand-a left --active-hand-b right` when the hands differ.
+
+| Files (each as `.npy` and `.ply`) | Values |
+| --- | --- |
+| `raw_a`, `raw_b`, `raw_delta` | Frozen A and B predictions and their difference |
+| `adapted_a`, `adapted_b`, `delta` | Recovered endpoints and their signed difference |
+
+Both differences are **A minus B**: red means stronger contact in A, blue means stronger contact in B. The two rows of `preview.png` use the same view and a common symmetric change scale. Single-image inference follows Setting 1 deterministic sampling; paired inference follows Setting 2 with a shared point-cloud seed and the fixed 512-D projection.
+
+For [cached visual features](training/README.md#batch-export-rgb-features), replace `--image` with `--visual frame.npz`, or use `--visual-a a.npz --visual-b b.npz`. Cached endpoints need no RGB encoders or query flags. Each command expects a new or empty output directory. Run `python -m inference.smoke_test` for the offline checks.
+
+### Single-image Python API
 
 With a configured Grounder, a DINOv2 ViT-L/14-reg encoder and a trained `ContAffBind` on the same device:
 
