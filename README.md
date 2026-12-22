@@ -2,6 +2,8 @@
 
 **Measuring Interaction Responsiveness in Contact-Aligned 3D Affordance Grounding**
 
+[![arXiv:2612.33503](https://img.shields.io/badge/arXiv-2612.33503-b31b1b.svg)](https://arxiv.org/abs/2612.33503)
+
 [Project page](https://forroxy.github.io/ContAff/index.html) · [Interactive examples](https://forroxy.github.io/ContAff/index.html#examples)
 
 A hand can hold the same bottle by its body or by its pump. ContAff studies whether a predicted 3D contact map follows that change. **ContAff-Bind** grounds contact in the RGB image, routes dense visual evidence, and binds it to the object's 3D surface.
